@@ -24,7 +24,7 @@ on:
         default: ''
 jobs:
   call-common:
-    uses: 5G-Games/Games-Common-CI/.github/workflows/deploy_2dx.yaml@new_deploy
+    uses: 5G-Games/Games-Common-CI/.github/workflows/deploy_2dx.yaml@master
     with:
       GAME_ID: %GAME_ID%
       ENVIRONMENT: ${{ inputs.environment || '' }}

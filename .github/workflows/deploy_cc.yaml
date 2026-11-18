@@ -65,7 +65,7 @@ jobs:
           }
 
       - name: Setup branch env
-        uses: 5G-Games/Games-Common-CI/.github/actions/setup-branch-env@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/setup-branch-env@master
         with:
           github_ref_name: ${{ github.ref_name }}
           environment: ${{ inputs.ENVIRONMENT }}
@@ -76,20 +76,20 @@ jobs:
           node-version: '22'
 
       - name: Cleanup workspace before build
-        uses: 5G-Games/Games-Common-CI/.github/actions/cleanup-workspace@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/cleanup-workspace@master
 
       - name: Configure Git
-        uses: 5G-Games/Games-Common-CI/.github/actions/configure-git@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/configure-git@master
         with:
           github_deploy: ${{ secrets.TOKEN }}
 
       - name: Clone deploy script
-        uses: 5G-Games/Games-Common-CI/.github/actions/clone-deploy-script@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/clone-deploy-script@master
         with:
           github_deploy: ${{ secrets.TOKEN }}
 
       - name: Clone game repositories
-        uses: 5G-Games/Games-Common-CI/.github/actions/clone-game-repositories@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/clone-game-repositories@master
         with:
           github_deploy: ${{ secrets.TOKEN }}
           game_id: ${{ inputs.GAME_ID }}
@@ -99,7 +99,7 @@ jobs:
       - name: Slack Notification - Start
         if: ${{ env.SLACK == 'true' }}
         continue-on-error: true   # 通知失敗不可中斷部署
-        uses: 5G-Games/Games-Common-CI/.github/actions/slack-notification@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/slack-notification@master
         with:
           webhook_url: ${{ secrets.WEBHOOK_URL }}
           job_status: success
@@ -117,40 +117,40 @@ jobs:
           deploy_env: ${{ env.BRANCH }}
 
       - name: npm install
-        uses: 5G-Games/Games-Common-CI/.github/actions/npm-install@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/npm-install@master
         with:
           game_id: ${{ inputs.GAME_ID }}
 
       - name: Clone submodules
-        uses: 5G-Games/Games-Common-CI/.github/actions/clone-submodules@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/clone-submodules@master
         with:
           game_id: ${{ inputs.GAME_ID }}
 
       - name: Update CHEAT config
         if: ${{ env.BRANCH == 'stage' || env.BRANCH == 'prod' || env.BRANCH == 'demo' }}
-        uses: 5G-Games/Games-Common-CI/.github/actions/update-cheat-config@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/update-cheat-config@master
         with:
           game_id: ${{ inputs.GAME_ID }}
           branch: ${{ env.BRANCH }}
 
       - name: Replace Build Config
-        uses: 5G-Games/Games-Common-CI/.github/actions/replace-build-config@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/replace-build-config@master
         with:
           game_id: ${{ inputs.GAME_ID }}
           branch: ${{ env.BRANCH }}
 
       - name: Check texture compress presets
-        uses: 5G-Games/Games-Common-CI/.github/actions/check-texture-compress@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/check-texture-compress@master
         with:
           game_id: ${{ inputs.GAME_ID }}
 
       - name: Check base does not import game
-        uses: 5G-Games/Games-Common-CI/.github/actions/check-base-imports@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/check-base-imports@master
         with:
           game_id: ${{ inputs.GAME_ID }}
 
       - name: Build Cocos Mobile
-        uses: 5G-Games/Games-Common-CI/.github/actions/build-cocos-mobile@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/build-cocos-mobile@master
         with:
           game_id: ${{ inputs.GAME_ID }}
           cocos_version: ${{ env.COCOS_VERSION }}
@@ -174,7 +174,7 @@ jobs:
           }
 
       - name: Upload S3
-        uses: 5G-Games/Games-Common-CI/.github/actions/upload-s3@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/upload-s3@master
         with:
           game_id: ${{ inputs.GAME_ID }}
           s3_url: ${{ env.S3_URL }}
@@ -214,13 +214,13 @@ jobs:
 
       - name: Upload Remote Bundle (Templete only)
         if: ${{ inputs.GAME_ID == 'Templete' }}
-        uses: 5G-Games/Games-Common-CI/.github/actions/upload-remote-bundle@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/upload-remote-bundle@master
         with:
           game_id: ${{ inputs.GAME_ID }}
           s3_url: ${{ env.S3_URL }}
 
       - name: CDN cache prune
-        uses: 5G-Games/Games-Common-CI/.github/actions/cdn-cache-prune@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/cdn-cache-prune@master
         with:
           game_id: ${{ inputs.GAME_ID }}
           manifest_path: ${{ github.workspace }}\purge_manifest.txt
@@ -231,14 +231,14 @@ jobs:
           byteplus_cdn_api: ${{ secrets.BYTEPLUS_CDN_API_CREDENTIALS }}
 
       - name: Cleanup workspace after build
-        uses: 5G-Games/Games-Common-CI/.github/actions/cleanup-workspace@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/cleanup-workspace@master
         with:
           best_effort: 'true'
 
       - name: Slack Notification - Complete
         if: ${{ env.SLACK == 'true' }}
         continue-on-error: true   # 通知失敗不可中斷部署
-        uses: 5G-Games/Games-Common-CI/.github/actions/slack-notification@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/slack-notification@master
         with:
           webhook_url: ${{ secrets.WEBHOOK_URL }}
           job_status: ${{ job.status }}

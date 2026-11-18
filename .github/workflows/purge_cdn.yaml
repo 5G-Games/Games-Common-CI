@@ -33,7 +33,7 @@ jobs:
     runs-on: [self-hosted, Windows, X64]
     steps:
       - name: Setup branch env
-        uses: 5G-Games/Games-Common-CI/.github/actions/setup-branch-env@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/setup-branch-env@master
         with:
           github_ref_name: ${{ inputs.environment }}
 
@@ -57,7 +57,7 @@ jobs:
           EXTRA_BP: ${{ inputs.extra_byteplus_urls }}
 
       - name: CDN cache prune
-        uses: 5G-Games/Games-Common-CI/.github/actions/cdn-cache-prune@new_deploy
+        uses: 5G-Games/Games-Common-CI/.github/actions/cdn-cache-prune@master
         with:
           game_id: ${{ inputs.game_id }}
           s3_url: ${{ env.S3_URL }}

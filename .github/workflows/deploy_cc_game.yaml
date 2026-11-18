@@ -24,7 +24,7 @@ on:
         default: ''
 jobs:
   call-common:
-    uses: 5G-Games/Games-Common-CI/.github/workflows/deploy_cc.yaml@new_deploy
+    uses: 5G-Games/Games-Common-CI/.github/workflows/deploy_cc.yaml@master
     with:
       GAME_ID: %GAME_ID%
       COCOS_CREATOR_VERSION: ${{ github.ref_name == '3.8.8' && '3.8.8' || '' }}
