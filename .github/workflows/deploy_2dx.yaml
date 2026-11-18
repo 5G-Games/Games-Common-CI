@@ -49,7 +49,6 @@ jobs:
     steps:
       - name: Slack Notification
         if: ${{ always() }}
-        continue-on-error: true   # 通知失敗不可中斷部署
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         shell: powershell
@@ -72,19 +71,14 @@ jobs:
           $message += "Run: ${{ github.server_url }}/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID`n"
           $message += "Compare: ${{ github.event.compare || 'N/A' }}"
 
-          # Slack 通知是附屬功能，webhook 失效時只發 warning，不中斷部署
-          try {
-            Invoke-RestMethod -Uri $env:SLACK_WEBHOOK_URL -Method Post -Body (@{
-              attachments = @(
-                @{
-                  color = $color
-                  text = $message
-                }
-              )
-            } | ConvertTo-Json) -ContentType 'application/json' | Out-Null
-          } catch {
-            Write-Host "::warning title=Slack notification failed::Webhook post failed (deploy continues): $($_.Exception.Message)"
-          }
+          Invoke-RestMethod -Uri $env:SLACK_WEBHOOK_URL -Method Post -Body (@{
+            attachments = @(
+              @{
+                color = $color
+                text = $message
+              }
+            )
+          } | ConvertTo-Json) -ContentType 'application/json'
       - name: Setup branch env (CMD)
         run: |
           REM If environment input is provided, use it; otherwise use github_ref_name
@@ -99,37 +93,46 @@ jobs:
               ECHO BRANCH=dev>> %GITHUB_ENV%
               ECHO DEPLOY_TYPE=__DEBUG__>> %GITHUB_ENV%
               ECHO S3_URL=s3://download-5gdev>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_ID=E3H9BTS8MN36PQ>> %GITHUB_ENV%
               ECHO CDN_CFE_URL=download-hk.5gg.win>> %GITHUB_ENV%
           ) ELSE IF /I "%GITHUB_REF_NAME%" == "main" (
               ECHO BRANCH=main>> %GITHUB_ENV%
               ECHO DEPLOY_TYPE=__RELEASE__>> %GITHUB_ENV%
               ECHO S3_URL=s3://download-5gdev>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_ID=E3H9BTS8MN36PQ>> %GITHUB_ENV%
               ECHO CDN_CFE_URL=download-hk.5gg.win>> %GITHUB_ENV%
           ) ELSE IF /I "%GITHUB_REF_NAME%" == "demo" (
               ECHO BRANCH=demo>> %GITHUB_ENV%
               ECHO DEPLOY_TYPE=__RELEASE__>> %GITHUB_ENV%
               ECHO S3_URL=s3://download-5gdemo>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_ID=E21L9L76V6OI5M>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_EXTRA_IDS=E3A1LWE3XRBBWV,E3TPM36LX847OX>> %GITHUB_ENV%
               ECHO CDN_CFE_URL=download-hk.5gg.dev>> %GITHUB_ENV%
           ) ELSE IF /I "%GITHUB_REF_NAME%" == "uat" (
               ECHO BRANCH=uat>> %GITHUB_ENV%
               ECHO DEPLOY_TYPE=__DEBUG__>> %GITHUB_ENV%
               ECHO S3_URL=s3://download-5guat>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_ID=E1WC6JK0YZPPS7>> %GITHUB_ENV%
               ECHO CDN_CFE_URL=download-hk.5gg.win>> %GITHUB_ENV%
           ) ELSE IF /I "%GITHUB_REF_NAME%" == "stage" (
               ECHO BRANCH=stage>> %GITHUB_ENV%
               ECHO DEPLOY_TYPE=__RELEASE__>> %GITHUB_ENV%
               ECHO S3_URL=s3://download-5gstage>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_ID=E3GCTUVGLK388H>> %GITHUB_ENV%
               ECHO CDN_CFE_URL=download-hk.5gg.dev>> %GITHUB_ENV%
           ) ELSE IF /I "%GITHUB_REF_NAME%" == "prod" (
               ECHO BRANCH=prod>> %GITHUB_ENV%
               ECHO DEPLOY_TYPE=__RELEASE__>> %GITHUB_ENV%
               ECHO S3_URL=s3://download-5g>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_ID=E27Z0CYQVQTLDA>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_EXTRA_IDS=E2L0JORX06PQAQ,E2DVZJS6SZ2ONK,EW360E9PAF7JW,E314PE6KDDAWVC,E2WU7ENNR9YDME,E198WMSM3JKBHI,E3Q0J4X36TOZU7>> %GITHUB_ENV%
               ECHO CDN_CFE_URL=download.figoogoo.com>> %GITHUB_ENV%
               ECHO CDN_BYTEPLUS_URLS=https://download.figoldgod.vip,https://download.figungun.win,https://download.yapyifkt.vip,https://download.xmlkdzbz.vip,https://download.figoogoo.com>> %GITHUB_ENV%
           ) ELSE (
               ECHO BRANCH=%GITHUB_REF_NAME%>> %GITHUB_ENV%
               ECHO DEPLOY_TYPE=__DEBUG__>> %GITHUB_ENV%
               ECHO S3_URL=s3://download-5gdev>> %GITHUB_ENV%
+              ECHO CLOUD_FRONT_ID=E3H9BTS8MN36PQ>> %GITHUB_ENV%
               ECHO CDN_CFE_URL=download-hk.5gg.win>> %GITHUB_ENV%
           )
         env:
@@ -151,8 +154,6 @@ jobs:
       - name: Configure GitLab Submodule URL with Token
         run: |
           git config --global url."https://%GITHUB_DEPLOY%@github.com/".insteadOf "git@github.com:"
-          git config --global url."https://%GITHUB_DEPLOY%@github.com/5G-Games/frameworks.git".insteadOf "https://github.com/5G-Games/frameworks.git"
-          git config --global url."https://%GITHUB_DEPLOY%@github.com/5G-Games/module_2dx.git".insteadOf "https://github.com/5G-Games/module_2dx.git"
         shell: cmd
       # clone deploy script
       - name: clone deploy script
@@ -233,30 +234,29 @@ jobs:
       # cdn cache prune.
       - name: cdn cache prune.
         run: |
-          REM Cloudflare: exe auto-lists download* hosts in zone; 2dx has no manifest so use PURGE_S3_URL to list S3 files for Free zone
           IF NOT "%CDN_CFE_URL%"=="" (
-              ECHO Purging Cloudflare zone of %CDN_CFE_URL% for %GAME_ID%
+              ECHO Processing Cloudflare: %CDN_CFE_URL%
               dns_PurgeCache.exe %CLOUD_FLARE_API% %CDN_CFE_URL% %GAME_ID%
           )
-          REM CloudFront: auto-discover by origin - list distributions whose origin is the S3 bucket and purge game_id path; no hardcoded IDs
-          IF NOT "%S3_URL%"=="" (
-              ECHO Auto-discovering CloudFront distributions for bucket %S3_URL%
-              cloudfront_PurgeCache.exe %GAME_ID% --origin %S3_URL% CLOUD_FRONT_CN_API
+          IF NOT "%CLOUD_FRONT_ID%"=="" (
+              ECHO Processing CloudFront: %CLOUD_FRONT_ID%
+              cloudfront_PurgeCache.exe %GAME_ID% %CLOUD_FRONT_ID% CLOUD_FRONT_CN_API
           )
-          REM BytePlus: auto-discover download* domains
+          IF NOT "%CLOUD_FRONT_EXTRA_IDS%"=="" (
+              ECHO Processing CloudFront extra distributions...
+              FOR %%i IN (%CLOUD_FRONT_EXTRA_IDS%) DO (
+                  ECHO Processing CloudFront: %%i
+                  cloudfront_PurgeCache.exe %GAME_ID% %%i CLOUD_FRONT_CN_API
+              )
+          )
           IF NOT "%CDN_BYTEPLUS_URLS%"=="" (
-              ECHO Purging BytePlus CDN auto-discover domains for %GAME_ID%
-              byteplus_cdn_purge.exe purge-game --game-id %GAME_ID% --auto-domains --base-urls-env CDN_BASE_URLS
+              ECHO Processing BytePlus CDN
+              byteplus_cdn_purge.exe %GAME_ID% BYTEPLUS_CDN_API
           )
-        env:
-          PURGE_S3_URL: ${{ env.S3_URL }}
-          CDN_BASE_URLS: ${{ env.CDN_BYTEPLUS_URLS }}
-          BYTEPLUS_CDN_API_CREDENTIALS: ${{ secrets.BYTEPLUS_CDN_API_CREDENTIALS }}
         shell: cmd
 
       - name: Slack Notification
         if: ${{ always() }}
-        continue-on-error: true   # 通知失敗不可中斷部署
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
         shell: powershell
@@ -279,16 +279,11 @@ jobs:
           $message += "Run: ${{ github.server_url }}/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID`n"
           $message += "Compare: ${{ github.event.compare || 'N/A' }}"
 
-          # Slack 通知是附屬功能，webhook 失效時只發 warning，不中斷部署
-          try {
-            Invoke-RestMethod -Uri $env:SLACK_WEBHOOK_URL -Method Post -Body (@{
-              attachments = @(
-                @{
-                  color = $color
-                  text = $message
-                }
-              )
-            } | ConvertTo-Json) -ContentType 'application/json' | Out-Null
-          } catch {
-            Write-Host "::warning title=Slack notification failed::Webhook post failed (deploy continues): $($_.Exception.Message)"
-          }
+          Invoke-RestMethod -Uri $env:SLACK_WEBHOOK_URL -Method Post -Body (@{
+            attachments = @(
+              @{
+                color = $color
+                text = $message
+              }
+            )
+          } | ConvertTo-Json) -ContentType 'application/json'
