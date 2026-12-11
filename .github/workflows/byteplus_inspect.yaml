@@ -1,0 +1,38 @@
+name: BytePlus CDN Inspect (read-only)
+
+# 臨時診斷：推到 tmp/byteplus-inspect 就會執行一次。只呼叫 List／Describe API，不清任何快取。
+on:
+  push:
+    branches: [tmp/byteplus-inspect]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Clone publish_tools
+        run: git clone --depth 1 "https://${GITHUB_DEPLOY}@github.com/5G-Games/publish_tools.git" publish_tools
+        env:
+          GITHUB_DEPLOY: ${{ secrets.TOKEN }}
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Inspect BytePlus CDN
+        run: python .github/scripts/byteplus_inspect.py
+        env:
+          PYTHONPATH: publish_tools
+          BYTEPLUS_CDN_API_CREDENTIALS: ${{ secrets.BYTEPLUS_CDN_API_CREDENTIALS }}
