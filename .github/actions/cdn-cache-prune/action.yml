@@ -21,7 +21,7 @@ inputs:
     required: false
     default: ''
   cdn_byteplus_urls:
-    description: 'BytePlus CDN 網域 (逗號分隔；僅作觸發旗標，實際 URL 由 exe 內建)'
+    description: '額外要清的 BytePlus 網域 (逗號分隔，含 https://)；與依 s3_url 自動挑到的網域合併。prod 由 setup-branch-env 帶入已知網域，自動挑選失敗時仍會清這份；手動補救時可再加'
     required: false
     default: ''
   cloud_front_extra_ids:
@@ -94,17 +94,28 @@ runs:
         INPUT_S3_URL: ${{ inputs.s3_url }}
         INPUT_AWS_ENV: ${{ inputs.aws_env }}
 
-    - name: Purge BytePlus (auto-discover domains)
-      if: inputs.cdn_byteplus_urls != ''
+    - name: Purge BytePlus (domains serving this bucket)
+      if: inputs.s3_url != '' || inputs.cdn_byteplus_urls != ''
       shell: cmd
       continue-on-error: true
       run: |
-        REM 自動發現帳號下 download* 域名，union 已知清單，dir purge {域名}/<game_id>/
-        REM 新域名自動涵蓋；gating 在 cdn_byteplus_urls（僅 prod 設）確保不跨環境
-        ECHO Purging BytePlus CDN (auto-discover download* domains) for: %INPUT_GAME_ID%
-        %TOOLS_DIR%byteplus_cdn_purge.exe purge-game --game-id %INPUT_GAME_ID% --auto-domains --base-urls-env CDN_BASE_URLS
+        REM 依 origin 挑網域：只清 PrimaryOrigin 指向本環境 S3 bucket 的網域，dir purge {網域}/<game_id>/。
+        REM dev/uat/stage/prod 各清各的、不跨環境，新網域自動涵蓋；BytePlus 上沒有網域的環境（例 demo）exe 會直接略過。
+        REM cdn_byteplus_urls 是額外指定的網域（手動補救用），與自動挑到的合併。
+        REM 憑證可能是多行 secret，%展開% 會讓 cmd 語法爆炸，所以改看 GitHub 表達式先算好的單行旗標 BP_HAS_CREDS。
+        IF NOT "%BP_HAS_CREDS%"=="true" (
+            ECHO ::warning::BytePlus purge skipped: byteplus_cdn_api is empty, BytePlus cache was NOT purged
+            EXIT /B 0
+        )
+        SET "BP_ORIGIN_ARGS="
+        IF NOT "%INPUT_S3_URL%"=="" SET "BP_ORIGIN_ARGS=--origin-bucket %INPUT_S3_URL%"
+        REM 不在 ECHO 展開 CDN_BASE_URLS（手動輸入，含特殊字元時會被 cmd 誤解析）；exe 會印出實際清的網域
+        ECHO Purging BytePlus CDN for %INPUT_GAME_ID%, bucket %INPUT_S3_URL%
+        %TOOLS_DIR%byteplus_cdn_purge.exe purge-game --game-id %INPUT_GAME_ID% %BP_ORIGIN_ARGS% --base-urls-env CDN_BASE_URLS
       env:
         TOOLS_DIR: ${{ inputs.tools_dir }}
         INPUT_GAME_ID: ${{ inputs.game_id }}
+        INPUT_S3_URL: ${{ inputs.s3_url }}
         CDN_BASE_URLS: ${{ inputs.cdn_byteplus_urls }}
         BYTEPLUS_CDN_API_CREDENTIALS: ${{ inputs.byteplus_cdn_api }}
+        BP_HAS_CREDS: ${{ inputs.byteplus_cdn_api != '' }}
