@@ -19,7 +19,13 @@ jobs:
           persist-credentials: false
 
       - name: Clone publish_tools
-        run: git clone --depth 1 "https://${GITHUB_DEPLOY}@github.com/5G-Games/publish_tools.git" publish_tools
+        run: |
+          # 只印格式資訊，不印值：判斷 secret 是空的、純 token，還是 user:token
+          echo "TOKEN length=${#GITHUB_DEPLOY}, has_colon=$([[ "$GITHUB_DEPLOY" == *:* ]] && echo yes || echo no)"
+          # 純 token 當 username 時 git 會再要密碼（Linux runner 沒有 credential manager 可回應），
+          # 所以補上 x-access-token: 當 username；已經是 user:token 格式就原樣使用
+          if [[ "$GITHUB_DEPLOY" == *:* ]]; then AUTH="$GITHUB_DEPLOY"; else AUTH="x-access-token:$GITHUB_DEPLOY"; fi
+          GIT_TERMINAL_PROMPT=0 git clone --depth 1 "https://${AUTH}@github.com/5G-Games/publish_tools.git" publish_tools
         env:
           GITHUB_DEPLOY: ${{ secrets.TOKEN }}
 
