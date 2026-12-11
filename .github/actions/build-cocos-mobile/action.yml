@@ -17,6 +17,13 @@ runs:
     - name: Build web-mobile
       shell: cmd
       run: |
+        REM 所有專案統一使用 Games-Common-CI 的 build config，不吃各專案本機的 build 面板設定（欄位說明見 configs\buildConfig_web-mobile.md）
+        SET BUILD_CONFIG=%ACTION_PATH%\..\..\configs\buildConfig_web-mobile.json
+        IF NOT EXIST "%BUILD_CONFIG%" (
+          ECHO 找不到 build config: %BUILD_CONFIG%
+          EXIT /B 1
+        )
+
         echo cd game\%INPUT_GAME_ID% >> build.bat
         echo IF "%ENABLE_LOW_RES%"=="true" echo =====[LOW-RES] running create_low_res.exe ... >> build.bat
         echo IF "%ENABLE_LOW_RES%"=="true" CALL ..\..\create_low_res.exe >> build.bat
@@ -24,7 +31,7 @@ runs:
         REM create_low_res 會把 *_low meta 的 presetId 換成 *_50 版本；專案若沒有那個 preset 會靜默退回內建 preset，所以換完再檢查一次
         echo IF "%ENABLE_LOW_RES%"=="true" node "%ACTION_PATH%\..\check-texture-compress\check-texture-compress.js" . >> build.bat
         echo IF "%ENABLE_LOW_RES%"=="true" IF %%ERRORLEVEL%% NEQ 0 exit /b %%ERRORLEVEL%% >> build.bat
-        echo CALL %INPUT_COCOS_VERSION% --no-cache --clear-cache --project . --build "platform=web-mobile;debug=false;md5Cache=true" >> build.bat
+        echo CALL %INPUT_COCOS_VERSION% --no-cache --clear-cache --project . --build "configPath=%BUILD_CONFIG%" >> build.bat
         echo IF EXIST build\web-mobile\5g_2.*.gif IF NOT EXIST build\web-mobile\5g_2.gif MOVE /Y build\web-mobile\5g_2.*.gif build\web-mobile\5g_2.gif >> build.bat
         echo IF EXIST build\web-mobile\5g_logo.*.png IF NOT EXIST build\web-mobile\5g_logo.png MOVE /Y build\web-mobile\5g_logo.*.png build\web-mobile\5g_logo.png >> build.bat
 

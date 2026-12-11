@@ -40,7 +40,7 @@ on:
         required: true
 env:
   # Cocos Creator Version
-  COCOS_VERSION: ${{ format('C:\ProgramData\cocos\editors\Creator\{0}\CocosCreator.exe', inputs.COCOS_CREATOR_VERSION || '3.7.2') }}
+  COCOS_VERSION: ${{ format('C:\ProgramData\cocos\editors\Creator\{0}\CocosCreator.exe', inputs.COCOS_CREATOR_VERSION || '3.8.8') }}
   SLACK: true
   # 上傳與 CDN 探測的 exe 在執行期讀名為 AWS_ENV 的環境變數（composite step 繼承 workflow env）
   AWS_ENV: ${{ secrets.AWS_ENV }}
@@ -53,7 +53,7 @@ jobs:
         run: |
           $paths = @(
             "$env:USERPROFILE\.CocosCreator",
-            "$env:USERPROFILE\AppData\Local\Temp\CocosCreator\${{ inputs.COCOS_CREATOR_VERSION || '3.7.2' }}\builder\engine"
+            "$env:USERPROFILE\AppData\Local\Temp\CocosCreator\${{ inputs.COCOS_CREATOR_VERSION || '3.8.8' }}\builder\engine"
           )
           foreach ($path in $paths) {
             if (Test-Path $path) {
