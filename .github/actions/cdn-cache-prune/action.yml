@@ -17,7 +17,7 @@ inputs:
     required: false
     default: ''
   aws_env:
-    description: 'AWS 憑證 (secret)；搭配 s3_url 給 Free zone 手動補救列 S3 用'
+    description: '【勿用——多行 secret 經 cmd %展開% 會炸語法】AWS 憑證一律走 caller 的 job/workflow env AWS_ENV（composite step 會繼承）'
     required: false
     default: ''
   cdn_byteplus_urls:
@@ -81,8 +81,9 @@ runs:
         REM v2 探測制：列舉 token 可見「所有 zone」的 download* proxied host，
         REM 以 nonce 探測檔驗證「誰此刻在服務本環境 bucket」，只清驗證通過的主機。
         REM 置於 CloudFront 之後（先清內層再清外層，避免外層回源撿到舊檔）。
-        REM AWS 憑證（探測檔上傳用）：遊戲部署繼承 workflow env AWS_ENV；
-        REM 手動 purge workflow 走 aws_env input（有給就覆蓋）。
+        REM AWS 憑證（探測檔上傳用）：一律由 caller 的 job/workflow env AWS_ENV 繼承。
+        REM aws_env input 已停用——多行 secret 在下行 %展開% 會讓 cmd 語法爆炸，
+        REM 僅保留給單行值的向後相容；新 caller 一律走 env 繼承。
         IF NOT "%INPUT_AWS_ENV%"=="" SET AWS_ENV=%INPUT_AWS_ENV%
         REM 第二個位置參數是 seed host（僅供印警告用），探測制不需要，固定傳 -
         %TOOLS_DIR%dns_PurgeCache_v2.exe %INPUT_CLOUD_FLARE_API% - %INPUT_GAME_ID% %INPUT_MANIFEST_PATH% --s3-url %INPUT_S3_URL%

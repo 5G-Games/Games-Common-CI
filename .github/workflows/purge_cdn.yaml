@@ -31,6 +31,10 @@ on:
 jobs:
   purge:
     runs-on: [self-hosted, Windows, X64]
+    env:
+      # 探測制 exe 讀 AWS_ENV 環境變數（composite step 繼承 job env）。
+      # 不可走 cdn-cache-prune 的 aws_env input——多行 secret 經 cmd %展開% 會炸語法
+      AWS_ENV: ${{ secrets.AWS_ENV }}
     steps:
       - name: Setup branch env
         uses: 5G-Games/Games-Common-CI/.github/actions/setup-branch-env@new_deploy
@@ -39,7 +43,7 @@ jobs:
 
       - name: Clone deploy script
         run: |
-          git clone https://%GITHUB_DEPLOY%@github.com/5G-Games/publish_tools.git .
+          git clone --depth 1 https://%GITHUB_DEPLOY%@github.com/5G-Games/publish_tools.git .
         shell: cmd
         env:
           GITHUB_DEPLOY: ${{ secrets.TOKEN }}
@@ -61,7 +65,6 @@ jobs:
         with:
           game_id: ${{ inputs.game_id }}
           s3_url: ${{ env.S3_URL }}
-          aws_env: ${{ secrets.AWS_ENV }}
           cdn_byteplus_urls: ${{ env.MERGED_CDN_BYTEPLUS_URLS }}
           cloud_front_extra_ids: ${{ inputs.extra_cloud_front_ids }}
           cloud_flare_api: ${{ secrets.CLOUD_FLARE }}

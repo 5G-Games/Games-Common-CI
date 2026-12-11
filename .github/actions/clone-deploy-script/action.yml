@@ -10,7 +10,7 @@ runs:
     - name: Clone deploy script
       shell: cmd
       run: |
-        git clone https://%INPUT_GITHUB_DEPLOY%@github.com/5G-Games/publish_tools.git .
+        git clone --depth 1 https://%INPUT_GITHUB_DEPLOY%@github.com/5G-Games/publish_tools.git .
       env:
         INPUT_GITHUB_DEPLOY: ${{ inputs.github_deploy }}
 
