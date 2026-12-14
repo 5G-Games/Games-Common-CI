@@ -158,7 +158,7 @@ jobs:
       # clone deploy script
       - name: clone deploy script
         run: |
-          git clone https://%GITHUB_DEPLOY%@github.com/5G-Games/publish_tools.git .
+          git clone --depth 1 https://%GITHUB_DEPLOY%@github.com/5G-Games/publish_tools.git .
         shell: cmd
       # clone game repositories
       - name: clone game repositories
